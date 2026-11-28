@@ -233,6 +233,10 @@ geode::Result<GJGameLevel*> ImportGmdFile::intoLevel() const {
         auto level = GJGameLevel::create();
         level->dataLoaded(dict.get());
 
+        // levels exported from the online view *before downloading them* only 
+        // contain metadata. importing them would create an empty level
+        bool wasEditorLevel = level->m_levelType == GJLevelType::Editor;
+
         level->m_isEditable = true;
         level->m_levelType = GJLevelType::Editor;
         level->m_stars = 0;
@@ -264,6 +268,14 @@ geode::Result<GJGameLevel*> ImportGmdFile::intoLevel() const {
         // this is required for supporting pre-1.9 gmds
         if (!level->m_levelString.size()) {
             level->m_levelString = dict.get()->getStringForKey("k4");
+        }
+
+        if (level->m_levelString.empty() && !wasEditorLevel) {
+            return Err(
+                "This file has no level data, only metadata. It was probably "
+                "exported from an online level before the level was downloaded. "
+                "Open the level in-game first, then export it again"
+            );
         }
 
         // never leave a level without a name

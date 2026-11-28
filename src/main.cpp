@@ -201,6 +201,17 @@ struct $modify(ExportOnlineLevelLayer, LevelInfoLayer) {
     }
 
     void onExport(CCObject*) {
+        // online levels only have their level data once they've been downloaded
+        if (m_level->m_levelString.empty()) {
+            return FLAlertLayer::create(
+                "Level Not Downloaded",
+                "This level's data hasn't been downloaded yet, so the exported "
+                "file would only contain metadata and couldn't be imported.\n\n"
+                "Download the level first (open it / press <cg>Play</c>), then "
+                "export it again.",
+                "OK"
+            )->show();
+        }
         m_fields->pickListener.spawn(
             promptExportLevel(m_level),
             [level = m_level](file::PickResult ev) {
@@ -234,7 +245,14 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
         auto tryLevel = [&]() -> std::optional<std::string> {
             auto res = gmd::importGmdAsLevel(path);
             if (res) {
-                LocalLevelManager::get()->m_localLevels->insertObject(*res, 0);
+                auto level = *res;
+                // the level might come from another account / save, so make 
+                // sure it doesn't end up in a folder that doesn't exist
+                level->m_levelFolder = 0;
+                auto manager = LocalLevelManager::get();
+                manager->m_localLevels->insertObject(level, 0);
+                // gives it a proper position in the level order
+                manager->moveLevelToTop(level);
                 return std::nullopt;
             }
             return res.unwrapErr();
@@ -242,7 +260,11 @@ struct $modify(ImportLayer, LevelBrowserLayer) {
         auto tryList = [&]() -> std::optional<std::string> {
             auto res = gmd::importGmdAsList(path);
             if (res) {
-                LocalLevelManager::get()->m_localLists->insertObject(*res, 0);
+                auto list = *res;
+                list->m_folder = 0;
+                auto manager = LocalLevelManager::get();
+                manager->m_localLists->insertObject(list, 0);
+                manager->updateListOrder();
                 return std::nullopt;
             }
             return res.unwrapErr();

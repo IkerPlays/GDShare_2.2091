@@ -2,6 +2,8 @@
  * Support for 2.2091 (Geode 6)
  * GMD API is now built into GDShare, so the separate GMD API mod is no longer required
  * Much more robust importing: file type is detected from the contents, uppercase extensions work, messy/old plist data is cleaned up, and a broken file no longer stops the rest from importing (errors are listed at the end)
+ * Exporting an online level that hasn't been downloaded yet now shows a warning instead of creating a metadata-only file; importing such a file explains what's wrong
+ * Imported levels/lists are now placed correctly in the level order and not in stale folders
  * Importing a gmd2 no longer fails if the song or metadata is missing
 
 
